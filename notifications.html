@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>自動化排程通知 · 家樂美</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Noto Sans TC',sans-serif;background:#f9fafb;color:#111827}
+    .topbar{background:#fff;border-bottom:1px solid #e5e7eb;padding:14px 24px;display:flex;align-items:center;gap:12px}
+    .back{color:#6b7280;text-decoration:none;font-size:13px}
+    .back:hover{color:#1d4ed8}
+    .topbar h1{font-size:16px;font-weight:700;flex:1}
+    .wrap{max-width:900px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:20px}
+    .panel{background:#fff;border-radius:16px;padding:24px;border:1px solid #e5e7eb;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+    .panel-title{font-size:14px;font-weight:700;color:#111827;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid #f3f4f6;display:flex;align-items:center;gap:8px}
+    label{display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;margin-top:12px}
+    input,select,textarea{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:9px 12px;font-size:13px;font-family:inherit;color:#111827;outline:none;transition:border-color .15s}
+    input:focus,select:focus,textarea:focus{border-color:#16a34a;box-shadow:0 0 0 3px #16a34a20}
+    textarea{resize:vertical;min-height:72px}
+    .btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s}
+    .btn-green{background:#16a34a;color:#fff}
+    .btn-green:hover{background:#15803d}
+    .btn-blue{background:#1d4ed8;color:#fff}
+    .btn-blue:hover{background:#1e40af}
+    .btn-outline{background:#fff;color:#374151;border:1.5px solid #d1d5db}
+    .btn-outline:hover{border-color:#374151}
+    .btn-red{background:#fef2f2;color:#dc2626;border:1.5px solid #fecaca}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    @media(max-width:640px){.grid2{grid-template-columns:1fr}}
+    /* Status badges */
+    .badge{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:4px}
+    .badge-green{background:#f0fdf4;color:#16a34a}
+    .badge-amber{background:#fffbeb;color:#d97706}
+    .badge-gray{background:#f3f4f6;color:#6b7280}
+    .badge-blue{background:#eff6ff;color:#1d4ed8}
+    /* Notification cards */
+    .notif-card{border:1.5px solid #e5e7eb;border-radius:12px;padding:16px;display:flex;align-items:flex-start;gap:14px;transition:border-color .15s}
+    .notif-card:hover{border-color:#16a34a30}
+    .notif-icon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+    .notif-body{flex:1}
+    .notif-name{font-size:14px;font-weight:700;color:#111827;margin-bottom:4px}
+    .notif-desc{font-size:12px;color:#6b7280;line-height:1.5;margin-bottom:8px}
+    .notif-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    /* Log */
+    .log-wrap{background:#111827;border-radius:10px;padding:16px;max-height:240px;overflow-y:auto;font-family:'Courier New',monospace}
+    .log-line{font-size:12px;line-height:1.8}
+    .log-ok{color:#4ade80}
+    .log-warn{color:#fbbf24}
+    .log-info{color:#60a5fa}
+    .log-err{color:#f87171}
+    /* Toggle switch */
+    .toggle-wrap{display:flex;align-items:center;gap:10px}
+    .toggle{position:relative;width:40px;height:22px;flex-shrink:0}
+    .toggle input{opacity:0;width:0;height:0}
+    .slider{position:absolute;inset:0;background:#d1d5db;border-radius:22px;cursor:pointer;transition:.2s}
+    .slider::before{content:'';position:absolute;height:16px;width:16px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s}
+    input:checked+.slider{background:#16a34a}
+    input:checked+.slider::before{transform:translateX(18px)}
+    /* LINE setup */
+    .line-setup{background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:12px;padding:16px}
+    .line-setup h4{font-size:13px;font-weight:700;color:#15803d;margin-bottom:10px}
+    .steps{list-style:none;display:flex;flex-direction:column;gap:8px}
+    .steps li{font-size:12px;color:#166534;display:flex;gap:8px;line-height:1.5}
+    .step-num{width:20px;height:20px;border-radius:50%;background:#16a34a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;margin-top:1px}
+    .input-row{display:flex;gap:8px}
+    .input-row input{flex:1}
+    .section-sep{height:1px;background:#f3f4f6;margin:6px 0 14px}
+  </style>
+</head>
+<body>
+<div class="topbar">
+  <a class="back" href="index.html">← 返回</a>
+  <h1>🔔 自動化排程通知</h1>
+  <span style="font-size:11px;background:#fef3c7;color:#d97706;padding:3px 10px;border-radius:20px;font-weight:700">測試框架</span>
+</div>
+
+<div class="wrap">
+
+  <!-- 通知渠道設定 -->
+  <div class="panel">
+    <div class="panel-title">📡 通知渠道設定</div>
+    <div class="grid2">
+      <!-- 瀏覽器通知 -->
+      <div>
+        <div style="font-size:13px;font-weight:600;color:#374151;margin-bottom:10px">🖥️ 瀏覽器通知</div>
+        <div style="font-size:12px;color:#6b7280;margin-bottom:12px;line-height:1.6">
+          開啟後，在瀏覽器顯示推播通知。需授權瀏覽器通知權限。
+        </div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="btn btn-green" onclick="requestNotifPermission()" id="btn-perm">🔔 申請通知權限</button>
+          <span id="notif-status" class="badge badge-gray">未授權</span>
+        </div>
+        <button class="btn btn-outline" onclick="sendTestBrowserNotif()" style="margin-top:10px">▶ 發送測試通知</button>
+      </div>
+      <!-- LINE Bot -->
+      <div>
+        <div style="font-size:13px;font-weight:600;color:#374151;margin-bottom:10px">💚 LINE Bot 設定</div>
+        <div class="line-setup">
+          <h4>🚧 設定步驟</h4>
+          <ol class="steps">
+            <li><span class="step-num">1</span>前往 LINE Developers 建立 Messaging API Channel</li>
+            <li><span class="step-num">2</span>取得 Channel Access Token</li>
+            <li><span class="step-num">3</span>將 Bot 加為好友，取得 User ID</li>
+            <li><span class="step-num">4</span>填入下方後按儲存</li>
+          </ol>
+        </div>
+        <label>Channel Access Token</label>
+        <input id="line-token" type="password" placeholder="貼上 LINE Token（正式使用前填入）"/>
+        <label>你的 LINE User ID</label>
+        <input id="line-userid" placeholder="Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"/>
+        <button class="btn btn-green" onclick="saveLINEConfig()" style="margin-top:10px">💾 儲存設定</button>
+        <button class="btn btn-outline" onclick="testLINE()" style="margin-top:8px">▶ 測試發送</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 排程規則 -->
+  <div class="panel">
+    <div class="panel-title">⏰ 自動排程規則</div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+
+      <!-- 催租提醒 -->
+      <div class="notif-card">
+        <div class="notif-icon" style="background:#fff7ed">💰</div>
+        <div class="notif-body">
+          <div class="notif-name">催租提醒</div>
+          <div class="notif-desc">在繳租日前幾天自動提醒未繳租的房客</div>
+          <div style="display:flex;align-items:center;gap:16px;margin-bottom:8px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#374151">
+              提前 <input id="rent-days" type="number" value="3" min="1" max="14" style="width:50px;padding:4px 8px;font-size:12px;margin:0 4px"/> 天提醒
+            </div>
+          </div>
+          <div class="notif-actions">
+            <div class="toggle-wrap">
+              <label class="toggle"><input type="checkbox" id="toggle-rent" checked/><span class="slider"></span></label>
+              <span style="font-size:12px;color:#6b7280">啟用</span>
+            </div>
+            <span class="badge badge-green">✓ 已排程</span>
+            <button class="btn btn-outline" style="padding:5px 12px;font-size:12px" onclick="fireTest('催租提醒')">▶ 立即測試</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 合約到期預警 -->
+      <div class="notif-card">
+        <div class="notif-icon" style="background:#eff6ff">📋</div>
+        <div class="notif-body">
+          <div class="notif-name">合約到期預警</div>
+          <div class="notif-desc">合約即將到期時，提醒房東與房客討論續約</div>
+          <div style="display:flex;align-items:center;gap:16px;margin-bottom:8px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#374151">
+              到期前 <input id="contract-days" type="number" value="30" min="7" max="90" style="width:55px;padding:4px 8px;font-size:12px;margin:0 4px"/> 天提醒
+            </div>
+          </div>
+          <div class="notif-actions">
+            <div class="toggle-wrap">
+              <label class="toggle"><input type="checkbox" id="toggle-contract" checked/><span class="slider"></span></label>
+              <span style="font-size:12px;color:#6b7280">啟用</span>
+            </div>
+            <span class="badge badge-green">✓ 已排程</span>
+            <button class="btn btn-outline" style="padding:5px 12px;font-size:12px" onclick="fireTest('合約到期預警')">▶ 立即測試</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 報修追蹤 -->
+      <div class="notif-card">
+        <div class="notif-icon" style="background:#fef2f2">🔧</div>
+        <div class="notif-body">
+          <div class="notif-name">報修逾時追蹤</div>
+          <div class="notif-desc">報修單超過指定天數未處理，自動提醒管理員</div>
+          <div style="display:flex;align-items:center;gap:16px;margin-bottom:8px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#374151">
+              超過 <input id="repair-days" type="number" value="3" min="1" max="14" style="width:50px;padding:4px 8px;font-size:12px;margin:0 4px"/> 天未處理時提醒
+            </div>
+          </div>
+          <div class="notif-actions">
+            <div class="toggle-wrap">
+              <label class="toggle"><input type="checkbox" id="toggle-repair"/><span class="slider"></span></label>
+              <span style="font-size:12px;color:#6b7280">啟用</span>
+            </div>
+            <span class="badge badge-gray">● 未啟用</span>
+            <button class="btn btn-outline" style="padding:5px 12px;font-size:12px" onclick="fireTest('報修逾時追蹤')">▶ 立即測試</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 月報摘要 -->
+      <div class="notif-card">
+        <div class="notif-icon" style="background:#fdf4ff">📊</div>
+        <div class="notif-body">
+          <div class="notif-name">月報摘要</div>
+          <div class="notif-desc">每月指定日發送當月收租統計、空房狀況、維修摘要</div>
+          <div style="display:flex;align-items:center;gap:16px;margin-bottom:8px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#374151">
+              每月 <input id="report-day" type="number" value="1" min="1" max="28" style="width:50px;padding:4px 8px;font-size:12px;margin:0 4px"/> 日
+            </div>
+          </div>
+          <div class="notif-actions">
+            <div class="toggle-wrap">
+              <label class="toggle"><input type="checkbox" id="toggle-report"/><span class="slider"></span></label>
+              <span style="font-size:12px;color:#6b7280">啟用</span>
+            </div>
+            <span class="badge badge-gray">● 未啟用</span>
+            <button class="btn btn-outline" style="padding:5px 12px;font-size:12px" onclick="fireTest('月報摘要')">▶ 立即測試</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 訊息範本編輯 -->
+  <div class="panel">
+    <div class="panel-title">✏️ 訊息範本</div>
+    <label>選擇範本類型</label>
+    <select id="tpl-select" onchange="loadTpl()">
+      <option value="rent">催租提醒</option>
+      <option value="contract">合約到期預警</option>
+      <option value="repair">報修逾時</option>
+      <option value="report">月報摘要</option>
+    </select>
+    <label>訊息內容 <span style="font-weight:400;color:#9ca3af">（可用：{tenant}、{room}、{amount}、{date}、{days}）</span></label>
+    <textarea id="tpl-content" rows="4"></textarea>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn btn-blue" onclick="saveTpl()">💾 儲存範本</button>
+      <button class="btn btn-outline" onclick="resetTpl()">↺ 還原預設</button>
+    </div>
+  </div>
+
+  <!-- 執行記錄 -->
+  <div class="panel">
+    <div class="panel-title">📝 執行記錄</div>
+    <div class="log-wrap" id="log-area">
+      <div class="log-line log-info">[系統] 通知框架已載入 · 等待觸發...</div>
+    </div>
+    <button class="btn btn-outline" onclick="clearLog()" style="margin-top:12px;font-size:12px;padding:7px 14px">🗑️ 清除記錄</button>
+  </div>
+
+</div>
+
+<script>
+// ── 訊息範本預設值 ────────────────────────────────────────
+const DEFAULT_TPLS = {
+  rent:     '【繳租提醒】{tenant} 您好，{room} 本月租金 NT${amount} 元，繳費截止日為 {date}，請記得匯款，謝謝！',
+  contract: '【合約到期】{tenant} 您好，您在 {room} 的租約將於 {date} 到期（還有 {days} 天），請告知是否續租。',
+  repair:   '【維修提醒】{room} 的報修單「{title}」已超過 {days} 天未處理，請盡快安排師傅前往。',
+  report:   '【月報摘要】本月已收租 {paid} 件，未收 {unpaid} 件，空房 {vacant} 間，待處理維修 {repair} 件。'
+};
+let tpls = {...DEFAULT_TPLS};
+function loadTpl() {
+  const key = document.getElementById('tpl-select').value;
+  document.getElementById('tpl-content').value = tpls[key] || '';
+}
+function saveTpl() {
+  const key = document.getElementById('tpl-select').value;
+  tpls[key] = document.getElementById('tpl-content').value;
+  try { localStorage.setItem('rk-notif-tpls', JSON.stringify(tpls)); } catch {}
+  addLog('info', `範本「${document.getElementById('tpl-select').options[document.getElementById('tpl-select').selectedIndex].text}」已儲存`);
+}
+function resetTpl() {
+  const key = document.getElementById('tpl-select').value;
+  tpls[key] = DEFAULT_TPLS[key];
+  document.getElementById('tpl-content').value = tpls[key];
+  addLog('warn', '已還原預設範本');
+}
+window.addEventListener('load', () => {
+  try { const saved = JSON.parse(localStorage.getItem('rk-notif-tpls')||'{}'); tpls = {...DEFAULT_TPLS,...saved}; } catch {}
+  loadTpl();
+  checkNotifStatus();
+});
+
+// ── 瀏覽器通知 ────────────────────────────────────────────
+function checkNotifStatus() {
+  const s = Notification.permission;
+  const el = document.getElementById('notif-status');
+  if (s === 'granted') { el.className='badge badge-green'; el.textContent='✓ 已授權'; }
+  else if (s === 'denied') { el.className='badge badge-red'; el.textContent='✕ 已拒絕'; }
+  else { el.className='badge badge-gray'; el.textContent='未授權'; }
+}
+async function requestNotifPermission() {
+  const result = await Notification.requestPermission();
+  checkNotifStatus();
+  if (result === 'granted') addLog('ok', '瀏覽器通知已授權 ✓');
+  else addLog('err', '通知授權失敗（請在瀏覽器設定中允許）');
+}
+function sendTestBrowserNotif() {
+  if (Notification.permission !== 'granted') { addLog('warn', '請先申請通知權限'); return; }
+  new Notification('🏠 家樂美通知測試', {
+    body: '這是一則測試通知，實際使用時會包含租客姓名、房號等資訊。',
+    icon: 'https://bawu95278-web.github.io/rentkeeper-collab/favicon.ico'
+  });
+  addLog('ok', '測試通知已發送（請查看右上角）');
+}
+
+// ── LINE Bot ──────────────────────────────────────────────
+function saveLINEConfig() {
+  const token = document.getElementById('line-token').value;
+  const uid   = document.getElementById('line-userid').value;
+  if (!token || !uid) { addLog('warn', '請填入 Token 和 User ID'); return; }
+  try { localStorage.setItem('rk-line-cfg', JSON.stringify({token, uid})); } catch {}
+  addLog('ok', 'LINE 設定已儲存');
+}
+async function testLINE() {
+  let cfg = {};
+  try { cfg = JSON.parse(localStorage.getItem('rk-line-cfg')||'{}'); } catch {}
+  if (!cfg.token || !cfg.uid) { addLog('warn', '請先儲存 LINE 設定'); return; }
+  addLog('info', '嘗試發送 LINE 測試訊息...');
+  try {
+    const resp = await fetch('https://api.line.me/v2/bot/message/push', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + cfg.token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ to: cfg.uid, messages:[{ type:'text', text:'🏠 家樂美通知測試\n這是一則測試訊息，系統運作正常！' }] })
+    });
+    if (resp.ok) addLog('ok', 'LINE 訊息發送成功！');
+    else addLog('err', `LINE API 錯誤：${resp.status} （注意：瀏覽器環境可能受 CORS 限制）`);
+  } catch(e) {
+    addLog('err', `發送失敗：${e.message}（LINE API 不支援直接從瀏覽器呼叫，正式使用需後端代理）`);
+  }
+}
+
+// ── 立即測試觸發 ──────────────────────────────────────────
+function fireTest(name) {
+  addLog('info', `觸發「${name}」通知...`);
+  setTimeout(() => {
+    const msgs = {
+      '催租提醒':    '【催租提醒】張小華 您好，101室 本月租金 NT$12,000 元，繳費截止日為 05/05，請記得匯款！',
+      '合約到期預警':'【合約到期】李美麗 您好，102室 租約將於 2025/07/15 到期（還有 28 天），請告知是否續租。',
+      '報修逾時追蹤':'【維修提醒】r2 的報修單「冷氣不製冷」已超過 3 天未處理，請盡快安排師傅前往。',
+      '月報摘要':    '【月報摘要】本月已收租 2 件，未收 2 件，空房 2 間，待處理維修 2 件。'
+    };
+    const msg = msgs[name] || `${name} 通知內容`;
+    addLog('ok', `通知內容：${msg}`);
+    if (Notification.permission === 'granted') {
+      new Notification(`🏠 ${name}`, { body: msg });
+      addLog('ok', '已發送瀏覽器通知 ✓');
+    } else {
+      addLog('warn', '（瀏覽器通知未授權，僅顯示於記錄）');
+    }
+  }, 600);
+}
+
+// ── 記錄 ──────────────────────────────────────────────────
+function addLog(type, msg) {
+  const area = document.getElementById('log-area');
+  const now = new Date().toLocaleTimeString('zh-TW');
+  const icons = { ok:'✓', warn:'⚠', info:'ℹ', err:'✕' };
+  const div = document.createElement('div');
+  div.className = `log-line log-${type}`;
+  div.textContent = `[${now}] ${icons[type]||''} ${msg}`;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+function clearLog() {
+  document.getElementById('log-area').innerHTML = '<div class="log-line log-info">[系統] 記錄已清除</div>';
+}
+</script>
+</body>
+</html>

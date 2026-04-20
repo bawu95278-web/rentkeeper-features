@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>PDF 合約產出 · 家樂美</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Noto Sans TC',sans-serif;background:#f9fafb;color:#111827}
+    .topbar{background:#fff;border-bottom:1px solid #e5e7eb;padding:14px 24px;display:flex;align-items:center;gap:12px}
+    .back{color:#6b7280;text-decoration:none;font-size:13px;display:flex;align-items:center;gap:4px}
+    .back:hover{color:#1d4ed8}
+    .topbar h1{font-size:16px;font-weight:700;flex:1}
+    .wrap{max-width:1100px;margin:0 auto;padding:24px;display:grid;grid-template-columns:360px 1fr;gap:24px}
+    @media(max-width:800px){.wrap{grid-template-columns:1fr}}
+    .panel{background:#fff;border-radius:16px;padding:24px;border:1px solid #e5e7eb;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+    .panel h2{font-size:14px;font-weight:700;color:#111827;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #f3f4f6;display:flex;align-items:center;gap:8px}
+    label{display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;margin-top:12px}
+    label:first-of-type{margin-top:0}
+    input,select,textarea{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:9px 12px;font-size:13px;font-family:inherit;color:#111827;background:#fff;outline:none;transition:border-color .15s}
+    input:focus,select:focus,textarea:focus{border-color:#1d4ed8;box-shadow:0 0 0 3px #1d4ed820}
+    textarea{resize:vertical;min-height:72px}
+    .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .btn{width:100%;padding:12px;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s;margin-top:10px}
+    .btn-primary{background:#1d4ed8;color:#fff}
+    .btn-primary:hover{background:#1e40af}
+    .btn-outline{background:#fff;color:#1d4ed8;border:1.5px solid #1d4ed8}
+    .btn-outline:hover{background:#eff6ff}
+    .btn-green{background:#16a34a;color:#fff}
+    .btn-green:hover{background:#15803d}
+    .divider{height:1px;background:#f3f4f6;margin:14px 0}
+    /* Contract preview */
+    #contract-preview{font-size:13px;line-height:1.9;color:#111827;padding:8px}
+    .contract-wrap{font-family:'Noto Sans TC',serif}
+    .contract-title{text-align:center;font-size:20px;font-weight:800;margin-bottom:8px;letter-spacing:.05em}
+    .contract-sub{text-align:center;font-size:13px;color:#6b7280;margin-bottom:24px}
+    .contract-section{margin-bottom:18px}
+    .contract-section-title{font-size:14px;font-weight:700;color:#1d4ed8;margin-bottom:8px;padding-left:8px;border-left:3px solid #1d4ed8}
+    .contract-text{font-size:13px;line-height:2;color:#374151}
+    .contract-table{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}
+    .contract-table td{padding:7px 12px;border:1px solid #e5e7eb}
+    .contract-table td:first-child{font-weight:600;background:#f9fafb;width:35%;color:#374151}
+    .sig-area{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px}
+    .sig-box{border:1px solid #e5e7eb;border-radius:8px;padding:12px;text-align:center}
+    .sig-box-label{font-size:12px;color:#6b7280;margin-bottom:8px;font-weight:600}
+    .sig-canvas-wrap{position:relative;border:1.5px dashed #d1d5db;border-radius:6px;background:#fafafa;height:120px;overflow:hidden}
+    canvas{width:100%!important;height:100%!important}
+    .sig-hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:12px;color:#9ca3af;pointer-events:none;white-space:nowrap}
+    .clear-sig{font-size:11px;color:#6b7280;cursor:pointer;margin-top:6px;display:inline-block}
+    .clear-sig:hover{color:#dc2626}
+    /* Print styles */
+    @media print{
+      .topbar,.left-panel,.btn,.sig-controls{display:none!important}
+      .wrap{grid-template-columns:1fr!important;padding:0!important}
+      .panel{box-shadow:none!important;border:none!important}
+      body{background:#fff}
+    }
+  </style>
+</head>
+<body>
+<div class="topbar">
+  <a class="back" href="index.html">← 返回</a>
+  <h1>📄 PDF 合約產出 + 電子簽名</h1>
+  <span style="font-size:11px;background:#fef3c7;color:#d97706;padding:3px 10px;border-radius:20px;font-weight:700">測試框架</span>
+</div>
+
+<div class="wrap">
+  <!-- 左側：填寫表單 -->
+  <div class="left-panel">
+    <div class="panel">
+      <h2>🏠 房源資料</h2>
+      <label>房源地址</label>
+      <input id="f-address" placeholder="例：桃園市中壢區XX路XX號X樓" value="桃園市中壢區XX路123號3樓"/>
+      <div class="row2">
+        <div><label>月租金（元）</label><input id="f-rent" type="number" value="15000"/></div>
+        <div><label>押金（元）</label><input id="f-deposit" type="number" value="30000"/></div>
+      </div>
+      <div class="row2">
+        <div><label>每月繳租日</label><input id="f-rentday" type="number" value="5" min="1" max="28"/></div>
+        <div><label>管理費（元）</label><input id="f-mgmt" type="number" value="0"/></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h2>👤 房客資料</h2>
+      <div class="row2">
+        <div><label>房客姓名</label><input id="f-tname" placeholder="姓名" value="張小華"/></div>
+        <div><label>身分證字號</label><input id="f-tid" placeholder="A123456789"/></div>
+      </div>
+      <label>聯絡電話</label>
+      <input id="f-tphone" placeholder="0912-345-678" value="0912-345-678"/>
+      <label>緊急聯絡人</label>
+      <input id="f-emergency" placeholder="姓名 / 電話"/>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h2>📅 租賃期間</h2>
+      <div class="row2">
+        <div><label>起租日</label><input id="f-start" type="date" value="2025-05-01"/></div>
+        <div><label>到期日</label><input id="f-end" type="date" value="2026-05-01"/></div>
+      </div>
+      <label>特別約定事項</label>
+      <textarea id="f-terms" placeholder="例：禁止飼養寵物、禁止轉租...">1. 禁止飼養寵物。
+2. 禁止轉租或分租。
+3. 合約到期前一個月需告知續租意向。</textarea>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h2>🖊️ 電子簽名</h2>
+      <p style="font-size:12px;color:#6b7280;margin-bottom:12px">請在下方框內簽名（滑鼠或觸控）</p>
+      <div>
+        <div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:6px">出租人（房東）簽名</div>
+        <div class="sig-canvas-wrap" id="landlord-wrap">
+          <canvas id="sig-landlord"></canvas>
+          <span class="sig-hint" id="hint-landlord">請在此簽名</span>
+        </div>
+        <span class="clear-sig" onclick="clearSig('landlord')">✕ 清除</span>
+      </div>
+      <div style="margin-top:14px">
+        <div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:6px">承租人（房客）簽名</div>
+        <div class="sig-canvas-wrap" id="tenant-wrap">
+          <canvas id="sig-tenant"></canvas>
+          <span class="sig-hint" id="hint-tenant">請在此簽名</span>
+        </div>
+        <span class="clear-sig" onclick="clearSig('tenant')">✕ 清除</span>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="generateContract()" style="margin-top:16px">🔄 預覽合約</button>
+    <button class="btn btn-green" onclick="downloadPDF()" style="margin-top:8px">⬇️ 下載 PDF</button>
+    <button class="btn btn-outline" onclick="window.print()" style="margin-top:8px">🖨️ 列印</button>
+  </div>
+
+  <!-- 右側：合約預覽 -->
+  <div>
+    <div class="panel" id="preview-panel">
+      <h2>👁️ 合約預覽</h2>
+      <div id="contract-preview">
+        <div style="text-align:center;color:#9ca3af;padding:60px 0;font-size:14px">
+          填寫左側資料後，點擊「預覽合約」
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── 簽名板初始化 ──────────────────────────────────────────
+const pads = {};
+function initPad(id) {
+  const wrap = document.getElementById(id + '-wrap');
+  const canvas = document.getElementById('sig-' + id);
+  canvas.width  = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+  const pad = new SignaturePad(canvas, { penColor:'#111827', backgroundColor:'transparent' });
+  pad.addEventListener('beginStroke', () => {
+    document.getElementById('hint-' + id).style.display = 'none';
+  });
+  pads[id] = pad;
+}
+function clearSig(id) {
+  pads[id].clear();
+  document.getElementById('hint-' + id).style.display = '';
+}
+window.addEventListener('load', () => { initPad('landlord'); initPad('tenant'); });
+window.addEventListener('resize', () => {
+  ['landlord','tenant'].forEach(id => {
+    const wrap = document.getElementById(id + '-wrap');
+    const data = pads[id].toDataURL();
+    const canvas = document.getElementById('sig-' + id);
+    canvas.width  = wrap.clientWidth;
+    canvas.height = wrap.clientHeight;
+    pads[id] = new SignaturePad(canvas, { penColor:'#111827', backgroundColor:'transparent' });
+    const img = new Image(); img.onload = () => pads[id].fromDataURL(data); img.src = data;
+  });
+});
+
+// ── 取值工具 ──────────────────────────────────────────────
+const g = id => document.getElementById(id)?.value || '';
+const fmtDate = s => { if (!s) return '___'; const d = new Date(s); return `民國${d.getFullYear()-1911}年${d.getMonth()+1}月${d.getDate()}日`; };
+const fmtMoney = n => parseInt(n||0).toLocaleString();
+
+// ── 產生合約 HTML ─────────────────────────────────────────
+function buildContractHTML(sigLandlord, sigTenant) {
+  const rent = g('f-rent'), deposit = g('f-deposit'), mgmt = parseInt(g('f-mgmt')||0);
+  const today = fmtDate(new Date().toISOString().slice(0,10));
+  const sigImg = (src) => src ? `<img src="${src}" style="max-height:60px;max-width:160px"/>` : '<span style="color:#9ca3af;font-size:12px">（未簽名）</span>';
+  return `
+<div class="contract-wrap" id="the-contract">
+  <div class="contract-title">房屋租賃契約書</div>
+  <div class="contract-sub">立約日期：${today}</div>
+
+  <div class="contract-section">
+    <div class="contract-section-title">第一條 　租賃標的</div>
+    <table class="contract-table">
+      <tr><td>房屋地址</td><td>${g('f-address') || '___'}</td></tr>
+      <tr><td>月租金</td><td>新臺幣 ${fmtMoney(rent)} 元整</td></tr>
+      <tr><td>押　　金</td><td>新臺幣 ${fmtMoney(deposit)} 元整</td></tr>
+      ${mgmt > 0 ? `<tr><td>管理費</td><td>新臺幣 ${fmtMoney(mgmt)} 元整</td></tr>` : ''}
+      <tr><td>每月繳租日</td><td>每月 ${g('f-rentday') || '5'} 日前</td></tr>
+    </table>
+  </div>
+
+  <div class="contract-section">
+    <div class="contract-section-title">第二條 　租賃期間</div>
+    <table class="contract-table">
+      <tr><td>起租日期</td><td>${fmtDate(g('f-start'))}</td></tr>
+      <tr><td>到期日期</td><td>${fmtDate(g('f-end'))}</td></tr>
+    </table>
+  </div>
+
+  <div class="contract-section">
+    <div class="contract-section-title">第三條 　承租人資料</div>
+    <table class="contract-table">
+      <tr><td>姓　　名</td><td>${g('f-tname') || '___'}</td></tr>
+      <tr><td>身分證字號</td><td>${g('f-tid') || '___'}</td></tr>
+      <tr><td>聯絡電話</td><td>${g('f-tphone') || '___'}</td></tr>
+      <tr><td>緊急聯絡人</td><td>${g('f-emergency') || '___'}</td></tr>
+    </table>
+  </div>
+
+  <div class="contract-section">
+    <div class="contract-section-title">第四條 　使用規定</div>
+    <div class="contract-text">
+      一、承租人應依約定用途使用房屋，不得擅自改裝或破壞結構。<br/>
+      二、未經出租人同意，不得將房屋轉租、分租或借他人使用。<br/>
+      三、承租人應負責保持房屋及公共區域之整潔。
+    </div>
+  </div>
+
+  <div class="contract-section">
+    <div class="contract-section-title">第五條 　修繕義務</div>
+    <div class="contract-text">
+      一、房屋因自然損耗或設備故障，由出租人負責修繕。<br/>
+      二、因承租人使用不當造成之損毀，由承租人自行負責。<br/>
+      三、報修請於三個工作日內通知出租人。
+    </div>
+  </div>
+
+  <div class="contract-section">
+    <div class="contract-section-title">第六條 　特別約定</div>
+    <div class="contract-text">${(g('f-terms')||'無').replace(/\n/g,'<br/>')}</div>
+  </div>
+
+  <div class="contract-section">
+    <div class="contract-section-title">第七條 　違約處理</div>
+    <div class="contract-text">
+      一、承租人無故提前終止契約，應賠償一個月租金作為違約金。<br/>
+      二、出租人無故提前終止契約，應退還雙倍押金予承租人。<br/>
+      三、租金逾期繳納超過 7 日，出租人得催告，逾催告期仍未繳清得終止契約。
+    </div>
+  </div>
+
+  <div class="sig-area">
+    <div class="sig-box">
+      <div class="sig-box-label">出租人（房東）</div>
+      <div style="min-height:70px;display:flex;align-items:center;justify-content:center">${sigImg(sigLandlord)}</div>
+      <div style="margin-top:8px;font-size:12px;color:#6b7280">簽名日期：${today}</div>
+    </div>
+    <div class="sig-box">
+      <div class="sig-box-label">承租人（房客）</div>
+      <div style="min-height:70px;display:flex;align-items:center;justify-content:center">${sigImg(sigTenant)}</div>
+      <div style="margin-top:8px;font-size:12px;color:#6b7280">簽名日期：${today}</div>
+    </div>
+  </div>
+</div>`;
+}
+
+// ── 預覽 ──────────────────────────────────────────────────
+function generateContract() {
+  const sigL = !pads.landlord?.isEmpty() ? pads.landlord.toDataURL() : null;
+  const sigT = !pads.tenant?.isEmpty()   ? pads.tenant.toDataURL()   : null;
+  document.getElementById('contract-preview').innerHTML = buildContractHTML(sigL, sigT);
+}
+
+// ── 下載 PDF ──────────────────────────────────────────────
+async function downloadPDF() {
+  generateContract();
+  await new Promise(r => setTimeout(r, 300));
+  const el = document.getElementById('the-contract');
+  if (!el) { alert('請先點擊「預覽合約」'); return; }
+  try {
+    const canvas = await html2canvas(el, { scale:2, useCORS:true, backgroundColor:'#ffffff' });
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+    const ratio = canvas.width / canvas.height;
+    const imgW  = pageW - 20;
+    const imgH  = imgW / ratio;
+    let y = 10;
+    if (imgH > pageH - 20) {
+      let remaining = canvas.height;
+      let srcY = 0;
+      const sliceH = Math.floor(canvas.width * (pageH - 20) / imgW);
+      while (remaining > 0) {
+        const currSlice = Math.min(remaining, sliceH);
+        const c2 = document.createElement('canvas');
+        c2.width = canvas.width; c2.height = currSlice;
+        c2.getContext('2d').drawImage(canvas, 0, srcY, canvas.width, currSlice, 0, 0, canvas.width, currSlice);
+        const img = c2.toDataURL('image/jpeg', 0.95);
+        const h = (currSlice / canvas.width) * imgW;
+        doc.addImage(img, 'JPEG', 10, y, imgW, h);
+        remaining -= currSlice; srcY += currSlice;
+        if (remaining > 0) { doc.addPage(); y = 10; }
+      }
+    } else {
+      doc.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 10, y, imgW, imgH);
+    }
+    const name = g('f-tname') || '房客';
+    doc.save(`租賃契約書_${name}_${new Date().toISOString().slice(0,10)}.pdf`);
+  } catch(e) {
+    alert('PDF 產生失敗：' + e.message);
+  }
+}
+</script>
+</body>
+</html>

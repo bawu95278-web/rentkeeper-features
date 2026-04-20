@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>瀏覽器自動化 · 家樂美</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Noto Sans TC',sans-serif;background:#f9fafb;color:#111827}
+    .topbar{background:#fff;border-bottom:1px solid #e5e7eb;padding:14px 24px;display:flex;align-items:center;gap:12px}
+    .back{color:#6b7280;text-decoration:none;font-size:13px}
+    .back:hover{color:#7c3aed}
+    .topbar h1{font-size:16px;font-weight:700;flex:1}
+    .wrap{max-width:940px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:20px}
+    .panel{background:#fff;border-radius:16px;padding:24px;border:1px solid #e5e7eb;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+    .panel-title{font-size:14px;font-weight:700;color:#111827;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid #f3f4f6;display:flex;align-items:center;gap:8px}
+    .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border:none;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s}
+    .btn-purple{background:#7c3aed;color:#fff}
+    .btn-purple:hover{background:#6d28d9}
+    .btn-outline{background:#fff;color:#374151;border:1.5px solid #d1d5db;font-size:12px}
+    .btn-outline:hover{border-color:#7c3aed;color:#7c3aed}
+    .btn-green{background:#16a34a;color:#fff}
+    .btn-green:hover{background:#15803d}
+    .btn-sm{padding:5px 12px;font-size:11px}
+    label{display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:5px;margin-top:12px}
+    input,select,textarea{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:9px 12px;font-size:13px;font-family:inherit;color:#111827;outline:none;transition:border-color .15s}
+    input:focus,select:focus,textarea:focus{border-color:#7c3aed;box-shadow:0 0 0 3px #7c3aed20}
+    textarea{resize:vertical;min-height:60px;font-family:'Courier New',monospace;font-size:12px}
+    /* Automation cards */
+    .auto-card{border:1.5px solid #e5e7eb;border-radius:12px;padding:16px;transition:all .2s}
+    .auto-card.running{border-color:#7c3aed;background:#fdf4ff}
+    .auto-card.done{border-color:#16a34a;background:#f0fdf4}
+    .auto-card.error{border-color:#dc2626;background:#fef2f2}
+    .auto-header{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+    .auto-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+    .auto-title{font-size:14px;font-weight:700;color:#111827}
+    .auto-desc{font-size:12px;color:#6b7280;line-height:1.5;margin-bottom:10px}
+    .auto-steps{background:#f9fafb;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:11px;color:#6b7280;line-height:1.9;font-family:'Courier New',monospace}
+    .auto-footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .badge{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:4px}
+    .badge-purple{background:#fdf4ff;color:#7c3aed}
+    .badge-amber{background:#fffbeb;color:#d97706}
+    .badge-gray{background:#f3f4f6;color:#6b7280}
+    .badge-green{background:#f0fdf4;color:#16a34a}
+    /* Progress bar */
+    .progress-wrap{height:4px;background:#e5e7eb;border-radius:4px;overflow:hidden;margin:8px 0}
+    .progress-bar{height:100%;background:#7c3aed;border-radius:4px;transition:width .3s;width:0}
+    /* Custom script editor */
+    .editor-wrap{background:#111827;border-radius:10px;overflow:hidden}
+    .editor-header{background:#1f2937;padding:10px 14px;display:flex;align-items:center;gap:10px;font-size:12px;color:#9ca3af}
+    .editor-dot{width:10px;height:10px;border-radius:50%}
+    .editor-body textarea{background:#111827;color:#e5e7eb;border:none;border-radius:0;padding:14px;font-size:12px;min-height:120px;margin:0}
+    .editor-body textarea:focus{box-shadow:none;border-color:transparent}
+    /* Log */
+    .log-wrap{background:#111827;border-radius:10px;padding:14px;max-height:200px;overflow-y:auto;font-family:'Courier New',monospace}
+    .log-line{font-size:12px;line-height:1.8}
+    .log-ok{color:#4ade80}
+    .log-warn{color:#fbbf24}
+    .log-info{color:#60a5fa}
+    .log-err{color:#f87171}
+    .log-step{color:#c084fc}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    @media(max-width:680px){.grid2{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div class="topbar">
+  <a class="back" href="index.html">← 返回</a>
+  <h1>🤖 瀏覽器操作自動化</h1>
+  <span style="font-size:11px;background:#fef3c7;color:#d97706;padding:3px 10px;border-radius:20px;font-weight:700">測試框架</span>
+</div>
+
+<div class="wrap">
+
+  <!-- 說明 -->
+  <div style="background:#fdf4ff;border:1.5px solid #e9d5ff;border-radius:12px;padding:16px;display:flex;gap:14px;align-items:flex-start">
+    <span style="font-size:22px;flex-shrink:0">🤖</span>
+    <div>
+      <div style="font-size:13px;font-weight:700;color:#6d28d9;margin-bottom:6px">Claude AI 控制瀏覽器</div>
+      <div style="font-size:12px;color:#7c3aed;line-height:1.7">
+        此功能由 <strong>Claude + Claude in Chrome</strong> 驅動，可直接操控你的瀏覽器執行重複性任務。<br/>
+        點擊各項自動化任務的「▶ 執行」後，Claude 會逐步操作瀏覽器，完成整個流程。
+      </div>
+    </div>
+  </div>
+
+  <!-- 預設自動化任務 -->
+  <div class="panel">
+    <div class="panel-title">⚡ 預設自動化任務</div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+
+      <!-- Task 1: 截圖存檔 -->
+      <div class="auto-card" id="task-screenshot">
+        <div class="auto-header">
+          <div class="auto-icon" style="background:#eff6ff">📸</div>
+          <div>
+            <div class="auto-title">定期截圖存檔</div>
+            <div style="display:flex;gap:6px;margin-top:4px">
+              <span class="badge badge-purple">截圖</span>
+              <span class="badge badge-gray">排程</span>
+            </div>
+          </div>
+        </div>
+        <div class="auto-desc">自動截取指定頁面（如 RentKeeper 總覽）並儲存為圖片，用於定期存證或報告。</div>
+        <div class="auto-steps">
+          步驟 1 → 開啟目標網址
+  步驟 2 → 等待頁面完整載入
+  步驟 3 → 截取完整頁面截圖
+  步驟 4 → 儲存至指定資料夾
+        </div>
+        <label style="margin-top:0">目標網址</label>
+        <input id="t1-url" value="https://bawu95278-web.github.io/rentkeeper-collab/" placeholder="https://..."/>
+        <div class="auto-footer" style="margin-top:10px">
+          <button class="btn btn-purple" onclick="runTask('screenshot')">▶ 執行（需 Claude）</button>
+          <button class="btn btn-outline btn-sm" onclick="simulateTask('screenshot')">⚙ 模擬執行</button>
+          <span class="badge badge-amber">需授權 Claude in Chrome</span>
+        </div>
+        <div class="progress-wrap" id="p-screenshot"><div class="progress-bar" id="pb-screenshot"></div></div>
+      </div>
+
+      <!-- Task 2: 批次填表 -->
+      <div class="auto-card" id="task-form">
+        <div class="auto-header">
+          <div class="auto-icon" style="background:#f0fdf4">📝</div>
+          <div>
+            <div class="auto-title">批次表單填寫</div>
+            <div style="display:flex;gap:6px;margin-top:4px">
+              <span class="badge badge-purple">填表</span>
+              <span class="badge badge-green">批次</span>
+            </div>
+          </div>
+        </div>
+        <div class="auto-desc">根據 Excel/CSV 資料，自動批次填入網頁表單，適用於大量房源上架或房客資料登錄。</div>
+        <div class="auto-steps">
+          步驟 1 → 讀取資料來源（CSV/Excel）
+  步驟 2 → 開啟目標表單網頁
+  步驟 3 → 逐筆填入欄位資料
+  步驟 4 → 確認並提交表單
+  步驟 5 → 記錄完成狀態
+        </div>
+        <div class="grid2" style="margin-top:8px">
+          <div><label style="margin-top:0">目標網址</label><input id="t2-url" placeholder="https://表單網址"/></div>
+          <div><label style="margin-top:0">資料筆數（測試用）</label><input id="t2-count" type="number" value="3" min="1"/></div>
+        </div>
+        <div class="auto-footer" style="margin-top:10px">
+          <button class="btn btn-purple" onclick="runTask('form')">▶ 執行（需 Claude）</button>
+          <button class="btn btn-outline btn-sm" onclick="simulateTask('form')">⚙ 模擬執行</button>
+          <span class="badge badge-amber">需授權 Claude in Chrome</span>
+        </div>
+        <div class="progress-wrap" id="p-form"><div class="progress-bar" id="pb-form"></div></div>
+      </div>
+
+      <!-- Task 3: 資料擷取 -->
+      <div class="auto-card" id="task-scrape">
+        <div class="auto-header">
+          <div class="auto-icon" style="background:#fffbeb">🔍</div>
+          <div>
+            <div class="auto-title">網頁資料擷取</div>
+            <div style="display:flex;gap:6px;margin-top:4px">
+              <span class="badge badge-purple">擷取</span>
+              <span class="badge badge-amber">匯出</span>
+            </div>
+          </div>
+        </div>
+        <div class="auto-desc">自動擷取指定網頁的結構化資料（如租屋平台的房源資訊），整理後匯出為 Excel。</div>
+        <div class="auto-steps">
+          步驟 1 → 開啟目標頁面
+  步驟 2 → 定位目標資料元素
+  步驟 3 → 逐頁擷取資料
+  步驟 4 → 整理並輸出 Excel
+        </div>
+        <label style="margin-top:8px">目標網址</label>
+        <input id="t3-url" placeholder="https://要擷取的頁面"/>
+        <label>擷取欄位（逗號分隔）</label>
+        <input id="t3-fields" value="標題,租金,地址,坪數,聯絡電話"/>
+        <div class="auto-footer" style="margin-top:10px">
+          <button class="btn btn-purple" onclick="runTask('scrape')">▶ 執行（需 Claude）</button>
+          <button class="btn btn-outline btn-sm" onclick="simulateTask('scrape')">⚙ 模擬執行</button>
+          <span class="badge badge-amber">需授權 Claude in Chrome</span>
+        </div>
+        <div class="progress-wrap" id="p-scrape"><div class="progress-bar" id="pb-scrape"></div></div>
+      </div>
+
+      <!-- Task 4: 定期巡查 -->
+      <div class="auto-card" id="task-patrol">
+        <div class="auto-header">
+          <div class="auto-icon" style="background:#fef2f2">🛡️</div>
+          <div>
+            <div class="auto-title">系統定期巡查</div>
+            <div style="display:flex;gap:6px;margin-top:4px">
+              <span class="badge badge-purple">監控</span>
+              <span class="badge badge-gray">排程</span>
+            </div>
+          </div>
+        </div>
+        <div class="auto-desc">定期開啟 RentKeeper 系統，檢查未繳租、即將到期合約、未處理報修，並截圖記錄。</div>
+        <div class="auto-steps">
+          步驟 1 → 登入 RentKeeper
+  步驟 2 → 截取「未繳租」清單截圖
+  步驟 3 → 截取「即將到期」合約截圖
+  步驟 4 → 截取「待處理報修」截圖
+  步驟 5 → 彙整報告並發送通知
+        </div>
+        <div class="auto-footer" style="margin-top:10px">
+          <button class="btn btn-purple" onclick="runTask('patrol')">▶ 執行（需 Claude）</button>
+          <button class="btn btn-outline btn-sm" onclick="simulateTask('patrol')">⚙ 模擬執行</button>
+          <span class="badge badge-amber">需授權 Claude in Chrome</span>
+        </div>
+        <div class="progress-wrap" id="p-patrol"><div class="progress-bar" id="pb-patrol"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自訂腳本 -->
+  <div class="panel">
+    <div class="panel-title">💻 自訂腳本編輯器</div>
+    <p style="font-size:12px;color:#6b7280;margin-bottom:14px;line-height:1.6">
+      用自然語言描述你要 Claude 做什麼，或直接寫 JavaScript 腳本。
+    </p>
+    <div style="margin-bottom:14px">
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <button class="btn btn-outline btn-sm" onclick="loadExample('natural')">📝 自然語言範例</button>
+        <button class="btn btn-outline btn-sm" onclick="loadExample('js')">📜 JS 腳本範例</button>
+      </div>
+      <div class="editor-wrap">
+        <div class="editor-header">
+          <div class="editor-dot" style="background:#ef4444"></div>
+          <div class="editor-dot" style="background:#f59e0b"></div>
+          <div class="editor-dot" style="background:#10b981"></div>
+          <span style="margin-left:8px">custom-script.js</span>
+        </div>
+        <div class="editor-body">
+          <textarea id="custom-script" rows="6" placeholder="在此輸入自訂腳本或自然語言描述..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-purple" onclick="runCustomScript()">▶ 執行自訂腳本</button>
+      <button class="btn btn-green" onclick="saveCustomScript()">💾 儲存腳本</button>
+      <button class="btn btn-outline" onclick="clearCustom()">✕ 清除</button>
+    </div>
+  </div>
+
+  <!-- 執行記錄 -->
+  <div class="panel">
+    <div class="panel-title">📝 執行記錄</div>
+    <div class="log-wrap" id="log-area">
+      <div class="log-line log-info">[系統] 瀏覽器自動化框架已載入 · 等待指令...</div>
+    </div>
+    <button class="btn btn-outline" onclick="clearLog()" style="margin-top:12px;font-size:12px;padding:7px 14px">🗑️ 清除記錄</button>
+  </div>
+
+</div>
+
+<script>
+// ── 模擬執行 ──────────────────────────────────────────────
+const taskSteps = {
+  screenshot: [
+    '開啟目標網址...',
+    '等待頁面載入完成...',
+    '截取完整頁面截圖...',
+    '儲存截圖至下載資料夾...',
+    '✓ 截圖完成！'
+  ],
+  form: [
+    '讀取資料來源...',
+    '開啟目標表單頁面...',
+    '填入第 1 筆資料...',
+    '填入第 2 筆資料...',
+    '填入第 3 筆資料...',
+    '✓ 批次填表完成！共處理 3 筆'
+  ],
+  scrape: [
+    '開啟目標頁面...',
+    '定位資料元素（標題、租金、地址...）...',
+    '擷取第 1 頁資料（共 10 筆）...',
+    '擷取第 2 頁資料（共 10 筆）...',
+    '整理並輸出 Excel...',
+    '✓ 擷取完成！共 20 筆資料'
+  ],
+  patrol: [
+    '登入 RentKeeper 系統...',
+    '截取「未繳租」清單（2 筆）...',
+    '截取「即將到期合約」（1 筆）...',
+    '截取「待處理報修」（2 筆）...',
+    '彙整巡查報告...',
+    '✓ 巡查完成！已儲存報告'
+  ]
+};
+
+async function simulateTask(id) {
+  const card = document.getElementById(`task-${id}`);
+  const pb   = document.getElementById(`pb-${id}`);
+  const steps = taskSteps[id] || ['執行中...','完成'];
+  card.className = 'auto-card running';
+  pb.style.width = '0';
+  addLog('info', `開始模擬「${getTaskName(id)}」...`);
+  for (let i = 0; i < steps.length; i++) {
+    await new Promise(r => setTimeout(r, 600));
+    addLog('step', `  ${steps[i]}`);
+    pb.style.width = `${((i+1)/steps.length*100).toFixed(0)}%`;
+  }
+  card.className = 'auto-card done';
+  addLog('ok', `「${getTaskName(id)}」模擬執行完成 ✓`);
+  await new Promise(r => setTimeout(r, 3000));
+  card.className = 'auto-card';
+  pb.style.width = '0';
+}
+
+function runTask(id) {
+  addLog('warn', `「${getTaskName(id)}」需要 Claude in Chrome 授權，請在對話中輸入：`);
+  addLog('info', `  → "執行${getTaskName(id)}自動化任務，目標：${getTaskUrl(id)}"`);
+  addLog('info', '  Claude 將直接操控瀏覽器完成此任務');
+}
+
+function getTaskName(id) {
+  return { screenshot:'定期截圖存檔', form:'批次表單填寫', scrape:'網頁資料擷取', patrol:'系統定期巡查' }[id] || id;
+}
+function getTaskUrl(id) {
+  const urls = { screenshot: document.getElementById('t1-url')?.value, scrape: document.getElementById('t3-url')?.value };
+  return urls[id] || 'RentKeeper';
+}
+
+// ── 自訂腳本 ──────────────────────────────────────────────
+const EXAMPLES = {
+  natural: `請幫我開啟 RentKeeper 系統，
+截取當前的「未繳租」清單，
+然後把截圖儲存並告訴我共有幾筆未繳租。`,
+  js: `// 擷取頁面標題
+const title = document.title;
+console.log('頁面標題：', title);
+
+// 擷取所有表格資料
+const rows = document.querySelectorAll('table tr');
+rows.forEach((r, i) => console.log(\`第\${i+1}行：\${r.innerText.slice(0,60)}\`));`
+};
+
+function loadExample(type) {
+  document.getElementById('custom-script').value = EXAMPLES[type] || '';
+}
+function runCustomScript() {
+  const script = document.getElementById('custom-script').value;
+  if (!script.trim()) { addLog('warn', '請先輸入腳本或描述'); return; }
+  addLog('info', '執行自訂腳本...');
+  if (script.includes('//') || script.includes('document.') || script.includes('console.')) {
+    try {
+      const logs = [];
+      const fakeConsole = { log: (...a) => logs.push(a.join(' ')), warn: (...a) => logs.push('⚠ ' + a.join(' ')) };
+      new Function('console', script)(fakeConsole);
+      logs.forEach(l => addLog('ok', '  ' + l));
+      if (!logs.length) addLog('ok', '腳本執行完成（無輸出）');
+    } catch(e) { addLog('err', '腳本執行錯誤：' + e.message); }
+  } else {
+    addLog('step', '偵測到自然語言指令，需由 Claude 執行：');
+    addLog('info', '  請將此描述傳送給 Claude，它會操控瀏覽器完成任務');
+    addLog('warn', '  → 在對話中貼上此描述即可開始');
+  }
+}
+function saveCustomScript() {
+  const s = document.getElementById('custom-script').value;
+  try { localStorage.setItem('rk-custom-script', s); addLog('ok', '腳本已儲存'); } catch {}
+}
+function clearCustom() { document.getElementById('custom-script').value = ''; }
+
+window.addEventListener('load', () => {
+  try { const s = localStorage.getItem('rk-custom-script'); if(s) document.getElementById('custom-script').value = s; } catch {}
+});
+
+// ── 記錄 ──────────────────────────────────────────────────
+function addLog(type, msg) {
+  const area = document.getElementById('log-area');
+  const now = new Date().toLocaleTimeString('zh-TW');
+  const prefix = { ok:'✓', warn:'⚠', info:'ℹ', err:'✕', step:'→' };
+  const div = document.createElement('div');
+  div.className = `log-line log-${type === 'step' ? 'step' : type}`;
+  div.textContent = type === 'step' ? msg : `[${now}] ${prefix[type]||''} ${msg}`;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+function clearLog() {
+  document.getElementById('log-area').innerHTML = '<div class="log-line log-info">[系統] 記錄已清除</div>';
+}
+</script>
+</body>
+</html>
